@@ -1,3 +1,4 @@
+
 name: Build TOE3 Mod Loader
 
 on:
@@ -6,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -16,9 +18,13 @@ jobs:
           ndk-version: r27c
           add-to-path: true
 
-      - name: Configure ARM64 build
+      - name: Extract source
         run: |
-          cmake -S TOE3_Mod_Loader -B build \
+          unzip -o TOE3-Mod-Loader-v0.1.0-source.zip -d source
+
+      - name: Configure ARM64
+        run: |
+          cmake -S source/TOE3_Mod_Loader -B build \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-25 \
@@ -27,14 +33,14 @@ jobs:
       - name: Compile
         run: cmake --build build --parallel 2
 
-      - name: Collect library
+      - name: Save library
         run: |
           mkdir -p output
           find build -name libtoe3mods.so -exec cp {} output/ \;
           test -s output/libtoe3mods.so
 
-      - name: Upload ARM64 library
+      - name: Upload library
         uses: actions/upload-artifact@v4
         with:
           name: TOE3-Mod-Loader-v0.2.0-ARM64
-          path: output/libtoe3mods.so
+          path: output/
