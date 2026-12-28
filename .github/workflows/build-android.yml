@@ -14,8 +14,8 @@ jobs:
 
       - name: Test SerializedFile validator and hierarchy decoder
         run: |
-          chmod +x tests/run_validator_test.sh
-          tests/run_validator_test.sh
+          chmod +x TOE3_Mod_Loader/tests/run_validator_test.sh
+          TOE3_Mod_Loader/tests/run_validator_test.sh
 
       - name: Set up Java
         uses: actions/setup-java@v4
