@@ -20,7 +20,7 @@ jobs:
 
       - name: Extract source
         run: |
-          unzip -o TOE3-Mod-Loader-v0_8_0-source.zip -d source
+          unzip -o TOE3-Mod-Loader-v0.9.0-source.zip -d source
 
       - name: Configure ARM64
         run: |
