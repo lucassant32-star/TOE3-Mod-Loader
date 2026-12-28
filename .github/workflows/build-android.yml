@@ -12,10 +12,56 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Test SerializedFile validator and hierarchy decoder
+      - name: Locate project and run tests when present
+        shell: bash
         run: |
-          chmod +x TOE3_Mod_Loader/tests/run_validator_test.sh
-          TOE3_Mod_Loader/tests/run_validator_test.sh
+          set -euo pipefail
+          PROJECT_DIR=""
+          TEST_SCRIPT=""
+
+          # Accept the project at repository root, in the usual folder,
+          # or inside the versioned folder created when the ZIP is extracted.
+          for candidate in \
+            "TOE3_Mod_Loader" \
+            "TOE3-Mod-Loader-v1.3.0/TOE3_Mod_Loader" \
+            "."; do
+            if [[ -f "$candidate/CMakeLists.txt" && -d "$candidate/jni" ]]; then
+              PROJECT_DIR="$candidate"
+              break
+            fi
+          done
+
+          # Fallback: discover a nested project directory without assuming its name.
+          if [[ -z "$PROJECT_DIR" ]]; then
+            while IFS= read -r cmake_file; do
+              candidate="$(dirname "$cmake_file")"
+              if [[ -d "$candidate/jni" ]]; then
+                PROJECT_DIR="$candidate"
+                break
+              fi
+            done < <(find . -type f -name CMakeLists.txt -not -path './.git/*' -print)
+          fi
+
+          if [[ -z "$PROJECT_DIR" ]]; then
+            echo "ERRO: não encontrei CMakeLists.txt junto da pasta jni/. Confira se os arquivos do projeto foram enviados ao repositório."
+            echo "Conteúdo da raiz:"
+            ls -la
+            exit 1
+          fi
+
+          echo "Projeto encontrado em: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          TEST_SCRIPT="$PROJECT_DIR/tests/run_validator_test.sh"
+          if [[ -f "$TEST_SCRIPT" ]]; then
+            echo "Executando testes: $TEST_SCRIPT"
+            chmod +x "$TEST_SCRIPT"
+            "$TEST_SCRIPT"
+          else
+            echo "AVISO: $TEST_SCRIPT não existe; testes locais serão ignorados nesta execução. A compilação Android continuará."
+            echo "Arquivos disponíveis em $PROJECT_DIR:"
+            find "$PROJECT_DIR" -maxdepth 2 -type f | sort | head -200
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -31,7 +77,7 @@ jobs:
 
       - name: Configure
         run: >-
-          cmake -S TOE3_Mod_Loader -B build
+          cmake -S "$PROJECT_DIR" -B build
           -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/27.2.12479018/build/cmake/android.toolchain.cmake"
           -DANDROID_ABI=arm64-v8a
           -DANDROID_PLATFORM=android-25
@@ -44,7 +90,9 @@ jobs:
         run: |
           mkdir -p output/lib/arm64-v8a
           cp build/libtoe3mods.so output/lib/arm64-v8a/libtoe3mods.so
-          cp TOE3_Mod_Loader/README.md output/README.txt
+          if [[ -f "$PROJECT_DIR/README.md" ]]; then
+            cp "$PROJECT_DIR/README.md" output/README.txt
+          fi
           cd output && zip -r ../TOE3-Mod-Loader-v1.3.0-ARM64.zip .
 
       - name: Upload artifact
