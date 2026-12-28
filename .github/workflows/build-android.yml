@@ -22,13 +22,12 @@ jobs:
         run: |
           unzip -o TOE3-Mod-Loader-v1.0.0-source.zip -d source
 
-      - name: Configure ARM64
+      - name: Locate CMakeLists
         run: |
-          cmake -S source/TOE3_Mod_Loader -B build \
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-25 \
-            -DCMAKE_BUILD_TYPE=Release
+          echo "Procurando CMakeLists.txt..."
+          find source -name CMakeLists.txt -print
+          echo "Estrutura extraída:"
+          find source -maxdepth 4 -type f | head -100
 
       - name: Compile
         run: cmake --build build --parallel 2
