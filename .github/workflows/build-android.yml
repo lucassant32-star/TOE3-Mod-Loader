@@ -1,4 +1,4 @@
-name: Build TOE3 Mod Loader v1.7.0
+name: Build TOE3 Mod Loader v1.8.0
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
 
       - name: Extract source
         run: |
-          unzip -o TOE3-Mod-Loader-v1.7.0-source.zip -d source
+          unzip -o TOE3-Mod-Loader-v1.8.0-source.zip -d source
 
       - name: Locate CMakeLists and project root
         id: locate
@@ -63,6 +63,6 @@ jobs:
       - name: Upload library
         uses: actions/upload-artifact@v4
         with:
-          name: TOE3-Mod-Loader-v1.7.0-ARM64
+          name: TOE3-Mod-Loader-v1.8.0-ARM64
           path: output/libtoe3mods.so
           if-no-files-found: error
